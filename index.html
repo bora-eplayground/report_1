@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#2D3142" />
+  <title>MoneyMap · 청소년 경제 교육 플랫폼</title>
+  
+  <!-- 폰트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- 차트 라이브러리 (Chart.js: 모바일에 최적화된 가벼운 차트) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  
+  <style>
+    /* ============================================
+       디자인 토큰 (색상, 폰트)
+       ============================================ */
+    :root {
+      --bg-cream: #FAF6F0;
+      --bg-warm: #F5EDE0;
+      --primary-deep: #2D3142;
+      --accent-gold: #D4A574;
+      --accent-gold-dark: #8B6914;
+      --text-body: #4A4A4A;
+      --text-muted: #9B8B7E;
+      --border-soft: #E8DFD0;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      
+      /* 반응형 폰트 사이즈 (clamp: 최소-기본-최대) */
+      --fs-display: clamp(1.5rem, 5vw, 2.5rem);   /* 24px ~ 40px */
+      --fs-h1: clamp(1.25rem, 4vw, 1.75rem);      /* 20px ~ 28px */
+      --fs-h2: clamp(1rem, 3vw, 1.125rem);        /* 16px ~ 18px */
+      --fs-body: clamp(0.875rem, 2.5vw, 1rem);    /* 14px ~ 16px */
+      --fs-small: clamp(0.75rem, 2vw, 0.875rem);  /* 12px ~ 14px */
+      --fs-tiny: clamp(0.6875rem, 1.8vw, 0.75rem); /* 11px ~ 12px */
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    html {
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-cream);
+      color: var(--text-body);
+      line-height: 1.5;
+      font-size: var(--fs-body);
+      min-height: 100vh;
+      overscroll-behavior: none;
+    }
+    
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-size: inherit;
+      color: inherit;
+    }
+    
+    /* 터치 영역 최소 44px 보장 */
+    button, a {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    
+    .display-font { font-family: var(--font-display); }
+    
+    /* ============================================
+       공통 화면 컨테이너
+       ============================================ */
+    .screen {
+      display: none;
+      min-height: 100vh;
+      padding-bottom: 80px; /* 모바일 하단 탭바 공간 */
+    }
+    .screen.active { display: block; }
+    
+    @media (min-width: 768px) {
+      .screen { padding-bottom: 0; }
+    }
+    
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    
+    @media (min-width: 768px) {
+      .container { padding: 0 24px; }
+    }
+    
+    /* ============================================
+       로그인 화면
+       ============================================ */
+    #login {
+      background: var(--bg-cream);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .login-bg-decor {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .login-bg-decor.top-right {
+      top: -120px; right: -120px;
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, var(--accent-gold) 0%, transparent 70%);
+      opacity: 0.2;
+    }
+    .login-bg-decor.bottom-left {
+      bottom: -120px; left: -120px;
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, var(--primary-deep) 0%, transparent 70%);
+      opacity: 0.15;
+    }
+    
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 16px;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .login-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .login-logo-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--primary-deep);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .login-logo-tag {
+      font-size: var(--fs-tiny);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .login-logo-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      color: var(--primary-deep);
+      line-height: 1;
+      margin-top: 4px;
+    }
+    
+    .login-subtitle {
+      text-align: center;
+      max-width: 400px;
+      margin: 0 auto 40px;
+      line-height: 1.6;
+    }
+    .login-subtitle small {
+      display: block;
+      margin-top: 4px;
+      color: var(--text-muted);
+      font-size: var(--fs-small);
+    }
+    
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: white;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+      border: 1px solid var(--border-soft);
+    }
+    
+    @media (min-width: 480px) {
+      .login-card { padding: 32px; }
+    }
+    
+    .login-card h2 {
+      font-family: var(--font-display);
+      font-size: var(--fs-h1);
+      color: var(--primary-deep);
+      margin-bottom: 4px;
+    }
+    .login-card-desc {
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    
+    .login-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+      text-align: left;
+      min-height: 60px;
+    }
+    .login-btn:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    
+    .login-btn.outlined {
+      border: 2px solid var(--border-soft);
+      background: white;
+    }
+    .login-btn.primary {
+      background: var(--primary-deep);
+      color: white;
+    }
+    
+    .login-btn-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .login-btn.outlined .login-btn-icon { background: white; border: 1px solid var(--border-soft); }
+    .login-btn.primary .login-btn-icon { background: rgba(255,255,255,0.15); }
+    .login-btn.warm .login-btn-icon { background: var(--bg-warm); }
+    
+    .login-btn-text {
+      flex: 1;
+      min-width: 0;
+    }
+    .login-btn-title {
+      font-size: var(--fs-small);
+      font-weight: 600;
+      color: var(--primary-deep);
+    }
+    .login-btn.primary .login-btn-title { color: white; }
+    
+    .login-btn-sub {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .login-btn.primary .login-btn-sub { color: rgba(255,255,255,0.8); }
+    
+    .login-btn-arrow {
+      color: var(--text-muted);
+      font-size: 18px;
+    }
+    .login-btn.primary .login-btn-arrow { color: white; }
+    
+    .login-footer {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-soft);
+      text-align: center;
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+    }
+    .login-footer-link {
+      font-weight: 600;
+      color: var(--primary-deep);
+    }
+    
+    .demo-notice {
+      margin-top: 24px;
+      text-align: center;
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+      padding: 0 16px;
+    }
+    
+    /* ============================================
+       헤더 (공통)
+       ============================================ */
+    .header {
+      background: white;
+      border-bottom: 1px solid var(--border-soft);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 60px;
+    }
+    
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 16px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--primary-deep);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .header-logo-text {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--primary-deep);
+      font-size: 18px;
+    }
+    
+    /* 데스크톱 메뉴 */
+    .header-nav {
+      display: none;
+      gap: 4px;
+    }
+    .header-nav button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--primary-deep);
+      min-height: auto;
+    }
+    .header-nav button.active {
+      background: #FEF3C7;
+    }
+    
+    @media (min-width: 768px) {
+      .header-nav { display: flex; }
+    }
+    
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .role-badge {
+      font-size: var(--fs-tiny);
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--bg-warm);
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+    .logout-btn {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    
+    /* ============================================
+       페이지 공통
+       ============================================ */
+    .page-content {
+      padding: 24px 0;
+    }
+    
+    .page-header {
+      margin-bottom: 24px;
+    }
+    .page-tag {
+      font-size: var(--fs-tiny);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--accent-gold-dark);
+      margin-bottom: 8px;
+    }
+    .page-title {
+      font-family: var(--font-display);
+      font-size: var(--fs-display);
+      font-weight: 700;
+      color: var(--primary-deep);
+      margin-bottom: 8px;
+      line-height: 1.2;
+    }
+    .page-subtitle {
+      color: var(--text-body);
+      font-size: var(--fs-body);
+    }
+    .page-subtitle .accent { color: var(--accent-gold-dark); }
+    
+    /* ============================================
+       카드 공통
+       ============================================ */
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid var(--border-soft);
+    }
+    
+    @media (min-width: 768px) {
+      .card { border-radius: 24px; padding: 24px; }
+    }
+    
+    /* ============================================
+       교사 대시보드
+       ============================================ */
+    
+    /* 통계 카드 (2x2 모바일, 1x4 데스크톱) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    
+    @media (min-width: 768px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+    }
+    
+    .stat-card {
+      background: white;
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border-soft);
+    }
+    .stat-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    .stat-number {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 5vw, 1.875rem);
+      font-weight: 700;
+      color: var(--primary-deep);
+    }
+    .stat-unit {
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+    }
+    .stat-label {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    
+    /* 메인 레이아웃 (모바일 1열, 데스크톱 2열) */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    
+    @media (min-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 2fr 1fr;
+        gap: 24px;
+      }
+    }
+    
+    /* 학생 명단 */
+    .student-list-card {
+      background: white;
+      border-radius: 20px;
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+    }
+    .student-list-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .student-list-title {
+      font-family: var(--font-display);
+      font-size: var(--fs-h2);
+      font-weight: 700;
+      color: var(--primary-deep);
+    }
+    .view-all-btn {
+      font-size: var(--fs-tiny);
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-warm);
+      color: var(--primary-deep);
+      font-weight: 500;
+      min-height: auto;
+    }
+    
+    .student-row {
+      width: 100%;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-soft);
+      transition: background 0.15s;
+      text-align: left;
+      min-height: auto;
+    }
+    .student-row:hover { background: rgba(254,243,199,0.5); }
+    .student-row:last-child { border-bottom: none; }
+    
+    .student-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--bg-warm);
+      color: var(--primary-deep);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    
+    .student-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .student-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .student-name {
+      font-weight: 600;
+      color: var(--primary-deep);
+      font-size: var(--fs-small);
+    }
+    .student-id {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-warm);
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+    .student-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+    }
+    
+    .student-progress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .progress-num {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary-deep);
+      line-height: 1;
+    }
+    .progress-bar {
+      width: 48px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-warm);
+      overflow: hidden;
+    }
+    @media (min-width: 480px) {
+      .progress-bar { width: 64px; height: 8px; }
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-gold);
+      border-radius: 999px;
+    }
+    
+    /* 사이드 패널 */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    
+    .qr-card {
+      background: var(--primary-deep);
+      color: white;
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .qr-card-tag {
+      font-size: var(--fs-tiny);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 4px;
+    }
+    .qr-card-title {
+      font-family: var(--font-display);
+      font-size: var(--fs-h2);
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .qr-card-desc {
+      font-size: var(--fs-small);
+      opacity: 0.8;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .qr-card-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--accent-gold);
+      color: var(--primary-deep);
+      font-weight: 600;
+      font-size: var(--fs-small);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    
+    .board-card {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid var(--border-soft);
+    }
+    .board-card-title {
+      font-family: var(--font-display);
+      font-size: var(--fs-h2);
+      font-weight: 700;
+      color: var(--primary-deep);
+    }
+    .board-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .board-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-warm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: var(--fs-small);
+      color: var(--primary-deep);
+    }
+    .board-item-count {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+    }
+    
+    /* ============================================
+       학생 리포트
+       ============================================ */
+    .report-header {
+      margin-bottom: 24px;
+    }
+    .report-title-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+    .report-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: var(--fs-small);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+    }
+    .action-btn.outlined {
+      border: 2px solid var(--border-soft);
+      color: var(--primary-deep);
+      background: white;
+    }
+    .action-btn.primary {
+      background: var(--primary-deep);
+      color: white;
+    }
+    
+    .report-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .report-meta-id {
+      font-family: monospace;
+    }
+    
+    /* 차트 영역 (모바일 1열, 데스크톱 2열) */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    
+    @media (min-width: 1024px) {
+      .charts-grid {
+        grid-template-columns: 2fr 1fr;
+        gap: 24px;
+      }
+    }
+    
+    .chart-card {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid var(--border-soft);
+    }
+    
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chart-title {
+      font-family: var(--font-display);
+      font-size: var(--fs-h2);
+      font-weight: 700;
+      color: var(--primary-deep);
+    }
+    .chart-subtitle {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .total-score {
+      text-align: right;
+    }
+    .total-score-num {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent-gold-dark);
+      line-height: 1;
+    }
+    .total-score-label {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 280px;
+    }
+    
+    @media (min-width: 768px) {
+      .chart-canvas-wrap { height: 320px; }
+    }
+    
+    .growth-summary {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-warm);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--fs-small);
+    }
+    .growth-summary strong {
+      color: var(--primary-deep);
+    }
+    .growth-summary span {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+    }
+    
+    /* 영역별 카드 (모바일 2열, 태블릿 3열, 데스크톱 5열) */
+    .areas-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    
+    @media (min-width: 640px) {
+      .areas-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    
+    @media (min-width: 1024px) {
+      .areas-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+      }
+    }
+    
+    .area-card {
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid var(--border-soft);
+    }
+    .area-icon-wrap {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--bg-warm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+    .area-desc {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .area-name {
+      font-weight: 700;
+      color: var(--primary-deep);
+      font-size: var(--fs-small);
+      margin-bottom: 6px;
+    }
+    .area-score-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .area-score {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .area-score-max {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+    }
+    .area-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-warm);
+      overflow: hidden;
+    }
+    .area-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+    
+    /* 활동 + 이력 (모바일 1열, 데스크톱 2열) */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    
+    @media (min-width: 1024px) {
+      .bottom-grid {
+        grid-template-columns: 2fr 1fr;
+        gap: 24px;
+      }
+    }
+    
+    /* 활동 이력 */
+    .activity-row {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-warm);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .activity-date {
+      text-align: center;
+      min-width: 44px;
+    }
+    .activity-month {
+      font-size: var(--fs-tiny);
+      font-weight: 700;
+      color: var(--accent-gold-dark);
+    }
+    .activity-day {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--primary-deep);
+    }
+    .activity-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .activity-title {
+      font-weight: 600;
+      font-size: var(--fs-small);
+      color: var(--primary-deep);
+      margin-bottom: 4px;
+    }
+    .activity-area {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: white;
+      color: var(--text-muted);
+    }
+    .activity-score {
+      font-size: var(--fs-small);
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: white;
+      color: var(--accent-gold-dark);
+      flex-shrink: 0;
+    }
+    
+    /* 기관 이력 타임라인 */
+    .timeline-wrap {
+      position: relative;
+      padding-left: 20px;
+    }
+    .timeline-line {
+      position: absolute;
+      left: 5px;
+      top: 8px;
+      bottom: 8px;
+      width: 1px;
+      background: var(--border-soft);
+    }
+    .timeline-item {
+      position: relative;
+      margin-bottom: 16px;
+    }
+    .timeline-dot {
+      position: absolute;
+      left: -20px;
+      top: 4px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px white;
+    }
+    .timeline-dot.current { background: var(--accent-gold); }
+    .timeline-dot.past { background: var(--border-soft); }
+    .timeline-period {
+      font-size: var(--fs-tiny);
+      font-family: monospace;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .timeline-org {
+      font-weight: 600;
+      font-size: var(--fs-small);
+      color: var(--primary-deep);
+    }
+    .timeline-meta {
+      font-size: var(--fs-tiny);
+      color: var(--text-muted);
+    }
+    
+    .total-activities {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-soft);
+    }
+    
+    /* ============================================
+       패들렛 게시판
+       ============================================ */
+    .board-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .board-tabs::-webkit-scrollbar { height: 4px; }
+    .board-tabs::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 2px; }
+    
+    .board-tab {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: var(--fs-small);
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      min-height: 36px;
+    }
+    .board-tab.active {
+      background: var(--primary-deep);
+      color: white;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .board-tab.inactive {
+      background: white;
+      color: var(--primary-deep);
+      border: 1px solid var(--border-soft);
+    }
+    .board-tab.new {
+      background: transparent;
+      color: var(--text-muted);
+      border: 2px dashed var(--border-soft);
+    }
+    .board-tab-count {
+      margin-left: 6px;
+      font-size: var(--fs-tiny);
+      opacity: 0.7;
+    }
+    
+    /* 포스트잇 카드 (모바일 1열, 태블릿 2열, 데스크톱 3열) */
+    .posts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    
+    @media (min-width: 640px) {
+      .posts-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    
+    @media (min-width: 1024px) {
+      .posts-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+    }
+    
+    .post-card {
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+    .post-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    
+    .post-author {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .post-author-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.6);
+      color: var(--primary-deep);
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .post-author-name {
+      font-size: var(--fs-tiny);
+      font-weight: 600;
+      color: var(--primary-deep);
+    }
+    .post-content {
+      font-size: var(--fs-small);
+      line-height: 1.6;
+      color: var(--primary-deep);
+      margin-bottom: 16px;
+    }
+    .post-actions {
+      display: flex;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(0,0,0,0.08);
+    }
+    .post-action {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: var(--fs-tiny);
+      font-weight: 500;
+      color: var(--primary-deep);
+      min-height: auto;
+    }
+    
+    .post-card-add {
+      border-radius: 16px;
+      padding: 24px;
+      border: 2px dashed var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 140px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .post-card-add:hover { background: rgba(255,255,255,0.5); }
+    
+    .add-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--bg-warm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-gold-dark);
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+    .add-text {
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    
+    .teacher-note {
+      margin-top: 32px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--bg-warm);
+      border-left: 3px solid var(--accent-gold);
+      display: flex;
+      gap: 12px;
+    }
+    .teacher-note-icon {
+      flex-shrink: 0;
+      color: var(--accent-gold-dark);
+      font-size: 20px;
+    }
+    .teacher-note-title {
+      font-weight: 600;
+      font-size: var(--fs-small);
+      color: var(--primary-deep);
+      margin-bottom: 2px;
+    }
+    .teacher-note-desc {
+      font-size: var(--fs-small);
+      color: var(--text-body);
+    }
+    
+    /* ============================================
+       모바일 하단 탭바
+       ============================================ */
+    .mobile-tabbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      z-index: 50;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    
+    @media (min-width: 768px) {
+      .mobile-tabbar { display: none; }
+    }
+    
+    .mobile-tab {
+      flex: 1;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      color: var(--text-muted);
+      transition: color 0.2s;
+      min-height: 60px;
+    }
+    .mobile-tab.active {
+      color: var(--primary-deep);
+    }
+    .mobile-tab-icon {
+      font-size: 20px;
+    }
+    
+    /* ============================================
+       유틸리티
+       ============================================ */
+    .arrow-right::after {
+      content: '→';
+      margin-left: 4px;
+      color: var(--accent-gold-dark);
+      font-weight: 600;
+    }
+    .text-muted { color: var(--text-muted); }
+    .text-small { font-size: var(--fs-small); }
+    .text-tiny { font-size: var(--fs-tiny); }
+    
+    /* 새 글 작성 버튼 (학생용 플로팅) */
+    .new-post-btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--accent-gold);
+      color: var(--primary-deep);
+      font-weight: 600;
+      font-size: var(--fs-small);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(212,165,116,0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================
+       1. 로그인 화면
+       ============================================ -->
+  <div id="login" class="screen active">
+    <div class="login-bg-decor top-right"></div>
+    <div class="login-bg-decor bottom-left"></div>
+    
+    <div class="login-wrap">
+      <!-- 로고 -->
+      <div class="login-logo">
+        <div class="login-logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D4A574" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8H20l-4.95 3.6L17 18.4 12 14.8 7 18.4l1.95-6L4 8.8h6.1L12 3z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="login-logo-tag">Youth Economic Literacy</div>
+          <div class="login-logo-name">MoneyMap</div>
+        </div>
+      </div>
+      
+      <p class="login-subtitle">
+        우리 아이의 경제 이해력 성장 기록
+        <small>학습부터 대입 포트폴리오까지</small>
+      </p>
+      
+      <!-- 로그인 카드 -->
+      <div class="login-card">
+        <h2>시작하기</h2>
+        <p class="login-card-desc">역할에 맞는 방법으로 입장하세요</p>
+        
+        <button class="login-btn outlined" onclick="enterAs('teacher','teacherDashboard')">
+          <div class="login-btn-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+          </div>
+          <div class="login-btn-text">
+            <div class="login-btn-title">구글로 로그인</div>
+            <div class="login-btn-sub">교사 · 학부모용</div>
+          </div>
+          <span class="login-btn-arrow">›</span>
+        </button>
+        
+        <button class="login-btn primary" onclick="enterAs('student','studentReport')">
+          <div class="login-btn-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4A574" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            </svg>
+          </div>
+          <div class="login-btn-text">
+            <div class="login-btn-title">학생 ID로 로그인</div>
+            <div class="login-btn-sub">예: 김민준_20100312_K7M</div>
+          </div>
+          <span class="login-btn-arrow">›</span>
+        </button>
+        
+        <button class="login-btn outlined warm" onclick="enterAs('parent','studentReport')">
+          <div class="login-btn-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D3142" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <circle cx="12" cy="10" r="3"/>
+              <path d="M7 20.66A7.97 7.97 0 0 1 12 17a7.97 7.97 0 0 1 5 3.66"/>
+            </svg>
+          </div>
+          <div class="login-btn-text">
+            <div class="login-btn-title">자녀 코드로 열람</div>
+            <div class="login-btn-sub">학부모 전용 (읽기 전용)</div>
+          </div>
+          <span class="login-btn-arrow">›</span>
+        </button>
+        
+        <div class="login-footer">
+          처음이신가요? <span class="login-footer-link">기관 코드로 가입하기</span>
+        </div>
+      </div>
+      
+      <p class="demo-notice">✦ 프로토타입 데모 · 어떤 버튼이든 클릭해서 둘러보세요 ✦</p>
+    </div>
+  </div>
+
+  <!-- ============================================
+       2. 교사 대시보드
+       ============================================ -->
+  <div id="teacherDashboard" class="screen">
+    <header class="header">
+      <div class="header-inner">
+        <div class="header-left">
+          <button class="header-logo" onclick="goLogin()">
+            <div class="header-logo-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4A574" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8H20l-4.95 3.6L17 18.4 12 14.8 7 18.4l1.95-6L4 8.8h6.1L12 3z"/>
+              </svg>
+            </div>
+            <span class="header-logo-text">MoneyMap</span>
+          </button>
+          <nav class="header-nav">
+            <button class="active" onclick="navigate('teacherDashboard')">대시보드</button>
+            <button onclick="navigate('studentReport')">학생 리포트</button>
+            <button onclick="navigate('padlet')">게시판</button>
+          </nav>
+        </div>
+        <div class="header-right">
+          <span class="role-badge">👨‍🏫 교사</span>
+          <button class="logout-btn" onclick="goLogin()">로그아웃</button>
+        </div>
+      </div>
+    </header>
+    
+    <div class="container page-content">
+      <div class="page-header">
+        <div class="page-tag">Teacher Dashboard</div>
+        <h1 class="page-title">안녕하세요, <span style="color: var(--accent-gold-dark)">박선생</span>님</h1>
+        <p class="page-subtitle">한빛경제교실 · 6학년 2반 · 총 24명</p>
+      </div>
+      
+      <!-- 통계 -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value">
+            <span class="stat-number">24</span>
+            <span class="stat-unit">명</span>
+          </div>
+          <div class="stat-label">학급 인원</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-value">
+            <span class="stat-number">47</span>
+            <span class="stat-unit">건</span>
+          </div>
+          <div class="stat-label">이번주 활동</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-value">
+            <span class="stat-number">79</span>
+            <span class="stat-unit">점</span>
+          </div>
+          <div class="stat-label">평균 이해력</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💬</div>
+          <div class="stat-value">
+            <span class="stat-number">3</span>
+            <span class="stat-unit">개</span>
+          </div>
+          <div class="stat-label">활성 게시판</div>
+        </div>
+      </div>
+      
+      <!-- 메인 영역 -->
+      <div class="main-grid">
+        <!-- 학생 명단 -->
+        <div class="student-list-card">
+          <div class="student-list-header">
+            <h2 class="student-list-title">학생 명단</h2>
+            <button class="view-all-btn">전체 보기 →</button>
+          </div>
+          <div id="studentList"></div>
+        </div>
+        
+        <!-- 사이드 -->
+        <div class="side-stack">
+          <div class="qr-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+              <div>
+                <div class="qr-card-tag">Quick Action</div>
+                <h3 class="qr-card-title">활동 QR 발급</h3>
+              </div>
+              <span style="font-size:24px;">📱</span>
+            </div>
+            <p class="qr-card-desc">수업·활동 종료 후 QR을 발급하면 학생 스캔으로 자동 기록됩니다</p>
+            <button class="qr-card-btn">+ 새 활동 QR 만들기</button>
+          </div>
+          
+          <div class="board-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 class="board-card-title">게시판</h3>
+              <button onclick="navigate('padlet')" style="font-size:var(--fs-tiny); color:var(--accent-gold-dark); font-weight:500; min-height:auto;">바로가기 →</button>
+            </div>
+            <div class="board-list">
+              <div class="board-item"><span>이번주 경제 뉴스</span><span class="board-item-count">12개</span></div>
+              <div class="board-item"><span>용돈 관리 사례 공유</span><span class="board-item-count">8개</span></div>
+              <div class="board-item"><span>모의투자 후기</span><span class="board-item-count">15개</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 모바일 탭바 -->
+    <nav class="mobile-tabbar">
+      <button class="mobile-tab active" onclick="navigate('teacherDashboard')">
+        <span class="mobile-tab-icon">📊</span>대시보드
+      </button>
+      <button class="mobile-tab" onclick="navigate('studentReport')">
+        <span class="mobile-tab-icon">📝</span>리포트
+      </button>
+      <button class="mobile-tab" onclick="navigate('padlet')">
+        <span class="mobile-tab-icon">💬</span>게시판
+      </button>
+      <button class="mobile-tab" onclick="goLogin()">
+        <span class="mobile-tab-icon">👤</span>내 정보
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============================================
+       3. 학생 리포트
+       ============================================ -->
+  <div id="studentReport" class="screen">
+    <header class="header">
+      <div class="header-inner">
+        <div class="header-left">
+          <button class="header-logo" onclick="goLogin()">
+            <div class="header-logo-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4A574" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8H20l-4.95 3.6L17 18.4 12 14.8 7 18.4l1.95-6L4 8.8h6.1L12 3z"/>
+              </svg>
+            </div>
+            <span class="header-logo-text">MoneyMap</span>
+          </button>
+          <nav class="header-nav">
+            <button onclick="navigate('teacherDashboard')" id="navDashboard">대시보드</button>
+            <button class="active" onclick="navigate('studentReport')">내 리포트</button>
+            <button onclick="navigate('padlet')">게시판</button>
+          </nav>
+        </div>
+        <div class="header-right">
+          <span class="role-badge" id="roleBadge">🎓 학생</span>
+          <button class="logout-btn" onclick="goLogin()">로그아웃</button>
+        </div>
+      </div>
+    </header>
+    
+    <div class="container page-content">
+      <div class="report-header">
+        <div class="page-tag">Economic Literacy Report</div>
+        <div class="report-title-row">
+          <div>
+            <h1 class="page-title">김민준<span style="font-size:60%; color:var(--text-muted); margin-left:8px;">의 경제 리포트</span></h1>
+            <div class="report-meta">
+              <span class="report-meta-id">김민준_20100312_K7M</span>
+              <span>·</span>
+              <span>한빛경제교실</span>
+              <span>·</span>
+              <span>2025년 가을학기</span>
+            </div>
+          </div>
+          <div class="report-actions">
+            <button class="action-btn outlined">↗ 학부모 공유</button>
+            <button class="action-btn primary">⬇ 포트폴리오 PDF</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 차트 영역 -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">경제 이해력 5대 영역</h2>
+              <p class="chart-subtitle">영역별 강·약점을 한눈에</p>
+            </div>
+            <div class="total-score">
+              <div class="total-score-num">78</div>
+              <div class="total-score-label">종합 점수</div>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="chart-card">
+          <h2 class="chart-title">성장 추이</h2>
+          <p class="chart-subtitle" style="margin-bottom:16px;">최근 9개월 흐름</p>
+          <div class="chart-canvas-wrap" style="height:200px;">
+            <canvas id="lineChart"></canvas>
+          </div>
+          <div class="growth-summary">
+            <span style="color:var(--accent-gold-dark);">📈</span>
+            <strong>+26점 성장</strong>
+            <span>3월 대비</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 영역별 카드 -->
+      <div class="areas-grid">
+        <div class="area-card">
+          <div class="area-icon-wrap">💴</div>
+          <div class="area-desc">용돈관리</div>
+          <div class="area-name">자산관리</div>
+          <div class="area-score-row">
+            <span class="area-score" style="color:#8B6914;">85</span>
+            <span class="area-score-max">/100</span>
+          </div>
+          <div class="area-bar"><div class="area-bar-fill" style="width:85%; background:#8B6914;"></div></div>
+        </div>
+        <div class="area-card">
+          <div class="area-icon-wrap">📈</div>
+          <div class="area-desc">모의투자</div>
+          <div class="area-name">자산투자</div>
+          <div class="area-score-row">
+            <span class="area-score" style="color:#5B7553;">72</span>
+            <span class="area-score-max">/100</span>
+          </div>
+          <div class="area-bar"><div class="area-bar-fill" style="width:72%; background:#5B7553;"></div></div>
+        </div>
+        <div class="area-card">
+          <div class="area-icon-wrap">🎯</div>
+          <div class="area-desc">용돈설계</div>
+          <div class="area-name">자산설계</div>
+          <div class="area-score-row">
+            <span class="area-score" style="color:#7C5E3C;">68</span>
+            <span class="area-score-max">/100</span>
+          </div>
+          <div class="area-bar"><div class="area-bar-fill" style="width:68%; background:#7C5E3C;"></div></div>
+        </div>
+        <div class="area-card">
+          <div class="area-icon-wrap">🛡️</div>
+          <div class="area-desc">사기예방</div>
+          <div class="area-name">위험감지</div>
+          <div class="area-score-row">
+            <span class="area-score" style="color:#A0522D;">90</span>
+            <span class="area-score-max">/100</span>
+          </div>
+          <div class="area-bar"><div class="area-bar-fill" style="width:90%; background:#A0522D;"></div></div>
+        </div>
+        <div class="area-card">
+          <div class="area-icon-wrap">📰</div>
+          <div class="area-desc">뉴스이해</div>
+          <div class="area-name">경제시사</div>
+          <div class="area-score-row">
+            <span class="area-score" style="color:#4A5C6A;">75</span>
+            <span class="area-score-max">/100</span>
+          </div>
+          <div class="area-bar"><div class="area-bar-fill" style="width:75%; background:#4A5C6A;"></div></div>
+        </div>
+      </div>
+      
+      <!-- 활동 + 이력 -->
+      <div class="bottom-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h2 class="chart-title">최근 학습 활동</h2>
+            <button style="font-size:var(--fs-tiny); color:var(--accent-gold-dark); font-weight:500; min-height:auto;">전체 보기 →</button>
+          </div>
+          <div class="activity-row">
+            <div class="activity-date">
+              <div class="activity-month">11월</div>
+              <div class="activity-day">24</div>
+            </div>
+            <div class="activity-info">
+              <div class="activity-title">용돈 가계부 작성 챌린지</div>
+              <span class="activity-area">자산관리</span>
+            </div>
+            <div class="activity-score">+3</div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-date">
+              <div class="activity-month">11월</div>
+              <div class="activity-day">20</div>
+            </div>
+            <div class="activity-info">
+              <div class="activity-title">모의주식 투자 시뮬레이션</div>
+              <span class="activity-area">자산투자</span>
+            </div>
+            <div class="activity-score">+5</div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-date">
+              <div class="activity-month">11월</div>
+              <div class="activity-day">15</div>
+            </div>
+            <div class="activity-info">
+              <div class="activity-title">피싱 사례 학습 퀴즈</div>
+              <span class="activity-area">위험감지</span>
+            </div>
+            <div class="activity-score">+4</div>
+          </div>
+          <div class="activity-row">
+            <div class="activity-date">
+              <div class="activity-month">11월</div>
+              <div class="activity-day">10</div>
+            </div>
+            <div class="activity-info">
+              <div class="activity-title">경제 뉴스 토론</div>
+              <span class="activity-area">경제시사</span>
+            </div>
+            <div class="activity-score">+2</div>
+          </div>
+        </div>
+        
+        <div class="chart-card">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+            <span style="color:var(--accent-gold-dark);">🏆</span>
+            <h2 class="chart-title">학습 이력</h2>
+          </div>
+          <p class="chart-subtitle" style="margin-bottom:16px;">대입 포트폴리오용 누적 기록</p>
+          
+          <div class="timeline-wrap">
+            <div class="timeline-line"></div>
+            <div class="timeline-item">
+              <div class="timeline-dot current"></div>
+              <div class="timeline-period">2025.03 - 현재</div>
+              <div class="timeline-org">한빛경제교실</div>
+              <div class="timeline-meta">SEL-HB-001 · 활동 14건</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot past"></div>
+              <div class="timeline-period">2024.03 - 2024.12</div>
+              <div class="timeline-org">새싹금융교실</div>
+              <div class="timeline-meta">BSN-SS-007 · 활동 23건</div>
+            </div>
+          </div>
+          
+          <div class="total-activities">
+            <div class="text-tiny text-muted" style="margin-bottom:4px;">총 누적 활동</div>
+            <div style="display:flex; align-items:baseline; gap:4px;">
+              <span style="font-family:var(--font-display); font-size:24px; font-weight:700; color:var(--primary-deep);">37</span>
+              <span class="text-small text-muted">건</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <nav class="mobile-tabbar">
+      <button class="mobile-tab" onclick="navigate('teacherDashboard')" id="tabDashboard">
+        <span class="mobile-tab-icon">📊</span>대시보드
+      </button>
+      <button class="mobile-tab active" onclick="navigate('studentReport')">
+        <span class="mobile-tab-icon">📝</span>리포트
+      </button>
+      <button class="mobile-tab" onclick="navigate('padlet')">
+        <span class="mobile-tab-icon">💬</span>게시판
+      </button>
+      <button class="mobile-tab" onclick="goLogin()">
+        <span class="mobile-tab-icon">👤</span>내 정보
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============================================
+       4. 패들렛 게시판
+       ============================================ -->
+  <div id="padlet" class="screen">
+    <header class="header">
+      <div class="header-inner">
+        <div class="header-left">
+          <button class="header-logo" onclick="goLogin()">
+            <div class="header-logo-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4A574" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8H20l-4.95 3.6L17 18.4 12 14.8 7 18.4l1.95-6L4 8.8h6.1L12 3z"/>
+              </svg>
+            </div>
+            <span class="header-logo-text">MoneyMap</span>
+          </button>
+          <nav class="header-nav">
+            <button onclick="navigate('teacherDashboard')" id="navDashboardP">대시보드</button>
+            <button onclick="navigate('studentReport')">내 리포트</button>
+            <button class="active" onclick="navigate('padlet')">게시판</button>
+          </nav>
+        </div>
+        <div class="header-right">
+          <span class="role-badge" id="roleBadgeP">🎓 학생</span>
+          <button class="logout-btn" onclick="goLogin()">로그아웃</button>
+        </div>
+      </div>
+    </header>
+    
+    <div class="container page-content">
+      <div class="report-header">
+        <div class="page-tag">Class Board · 토론 게시판</div>
+        <div class="report-title-row">
+          <div>
+            <h1 class="page-title">이번 주 경제 인사이트</h1>
+            <p class="page-subtitle">이번 주 배운 경제 개념을 자유롭게 공유해보세요 · 6학년 2반</p>
+          </div>
+          <button class="new-post-btn" id="newPostBtn">+ 내 의견 올리기</button>
+        </div>
+      </div>
+      
+      <!-- 보드 탭 -->
+      <div class="board-tabs">
+        <button class="board-tab active">이번 주 경제 인사이트<span class="board-tab-count">24</span></button>
+        <button class="board-tab inactive">용돈 관리 사례<span class="board-tab-count">18</span></button>
+        <button class="board-tab inactive">모의투자 후기<span class="board-tab-count">31</span></button>
+        <button class="board-tab new">+ 새 보드</button>
+      </div>
+      
+      <!-- 포스트잇 -->
+      <div class="posts-grid" id="postsGrid"></div>
+      
+      <!-- 선생님 한마디 -->
+      <div class="teacher-note">
+        <span class="teacher-note-icon">💬</span>
+        <div>
+          <div class="teacher-note-title">선생님의 한마디</div>
+          <div class="teacher-note-desc">이번 주는 환율과 금리에 대해 배웠어요. 일상에서 발견한 경제 개념을 공유해보세요!</div>
+        </div>
+      </div>
+    </div>
+    
+    <nav class="mobile-tabbar">
+      <button class="mobile-tab" onclick="navigate('teacherDashboard')" id="tabDashboardP">
+        <span class="mobile-tab-icon">📊</span>대시보드
+      </button>
+      <button class="mobile-tab" onclick="navigate('studentReport')">
+        <span class="mobile-tab-icon">📝</span>리포트
+      </button>
+      <button class="mobile-tab active" onclick="navigate('padlet')">
+        <span class="mobile-tab-icon">💬</span>게시판
+      </button>
+      <button class="mobile-tab" onclick="goLogin()">
+        <span class="mobile-tab-icon">👤</span>내 정보
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // ============================================
+    // 상태 관리
+    // ============================================
+    let currentRole = 'student';
+    let radarChartInstance = null;
+    let lineChartInstance = null;
+    
+    // ============================================
+    // 화면 전환
+    // ============================================
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo(0, 0);
+      
+      // 차트는 화면 표시 후 그려야 정확한 크기로 그려짐
+      if (id === 'studentReport') {
+        setTimeout(initCharts, 50);
+      }
+    }
+    
+    function enterAs(role, screen) {
+      currentRole = role;
+      updateRoleUI();
+      showScreen(screen);
+    }
+    
+    function navigate(screen) {
+      // 학부모는 대시보드 접근 불가
+      if (screen === 'teacherDashboard' && currentRole !== 'teacher') {
+        showScreen('studentReport');
+        return;
+      }
+      showScreen(screen);
+    }
+    
+    function goLogin() {
+      currentRole = null;
+      showScreen('login');
+    }
+    
+    function updateRoleUI() {
+      const badge = currentRole === 'teacher' ? '👨‍🏫 교사' : 
+                    currentRole === 'student' ? '🎓 학생' : '👪 학부모';
+      ['roleBadge', 'roleBadgeP'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = badge;
+      });
+      
+      // 학부모는 새 글 작성 버튼 숨김
+      const newPostBtn = document.getElementById('newPostBtn');
+      if (newPostBtn) {
+        newPostBtn.style.display = currentRole === 'student' ? 'flex' : 'none';
+      }
+      
+      // 학부모는 대시보드 메뉴 숨김
+      const dashLinks = ['navDashboard', 'navDashboardP', 'tabDashboard', 'tabDashboardP'];
+      dashLinks.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = (currentRole === 'teacher') ? '' : 'none';
+      });
+    }
+    
+    // ============================================
+    // 학생 명단 렌더
+    // ============================================
+    const students = [
+      { name: '김민준', id: '20100312_K7M', progress: 78, lastActive: '오늘', activities: 14 },
+      { name: '이서윤', id: '20100805_P2N', progress: 92, lastActive: '오늘', activities: 18 },
+      { name: '박지호', id: '20110219_X4Q', progress: 65, lastActive: '어제', activities: 11 },
+      { name: '최하은', id: '20100627_M9R', progress: 84, lastActive: '오늘', activities: 16 },
+      { name: '정우진', id: '20111103_T3L', progress: 71, lastActive: '2일 전', activities: 13 },
+      { name: '강서아', id: '20100918_B5K', progress: 88, lastActive: '오늘', activities: 17 },
+    ];
+    
+    function renderStudents() {
+      const list = document.getElementById('studentList');
+      if (!list) return;
+      list.innerHTML = students.map(s => `
+        <button class="student-row" onclick="navigate('studentReport')">
+          <div class="student-avatar">${s.name[0]}</div>
+          <div class="student-info">
+            <div class="student-name-row">
+              <span class="student-name">${s.name}</span>
+              <span class="student-id">${s.id}</span>
+            </div>
+            <div class="student-meta">
+              <span>활동 ${s.activities}회</span>
+              <span>·</span>
+              <span>최근: ${s.lastActive}</span>
+            </div>
+          </div>
+          <div class="student-progress">
+            <div>
+              <div class="progress-num">${s.progress}</div>
+              <div style="font-size:10px; color:var(--text-muted); text-align:center;">점</div>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${s.progress}%"></div>
+            </div>
+            <span style="color:var(--text-muted);">›</span>
+          </div>
+        </button>
+      `).join('');
+    }
+    
+    // ============================================
+    // 패들렛 포스트 렌더
+    // ============================================
+    const posts = [
+      { author: '이서윤', color: '#FFE5B4', content: '환율이 오르면 해외 직구가 비싸진다는 걸 알게 됐어요!', likes: 12, comments: 3 },
+      { author: '김민준', color: '#FFD4A3', content: '용돈을 받자마자 1/3은 저축통장에 넣기로 했어요. 한달 해보고 후기 올릴게요.', likes: 8, comments: 5 },
+      { author: '박지호', color: '#E8D5C4', content: '"공짜 기프티콘" 문자 받았는데 피싱이었어요. 학교에서 배운 거 도움됐음 ㅎㅎ', likes: 15, comments: 7 },
+      { author: '최하은', color: '#FFEBCD', content: '모의투자에서 처음으로 +10% 찍었어요! 분산투자가 진짜 중요한 듯', likes: 20, comments: 4 },
+      { author: '정우진', color: '#FFE5B4', content: '뉴스에서 본 금리인상이 우리 가족 대출이랑 연결된다는 걸 처음 알았어요', likes: 9, comments: 2 },
+      { author: '강서아', color: '#FFD4A3', content: '엄마랑 같이 가계부 앱 써봤는데, 외식비가 제일 많더라구요. 충격...', likes: 11, comments: 6 },
+    ];
+    
+    function renderPosts() {
+      const grid = document.getElementById('postsGrid');
+      if (!grid) return;
+      const postsHTML = posts.map((p, i) => `
+        <div class="post-card" style="background:${p.color}; transform: rotate(${(i % 3 - 1) * 0.6}deg);">
+          <div class="post-author">
+            <div class="post-author-avatar">${p.author[0]}</div>
+            <span class="post-author-name">${p.author}</span>
+          </div>
+          <p class="post-content">${p.content}</p>
+          <div class="post-actions">
+            <button class="post-action">♡ ${p.likes}</button>
+            <button class="post-action">💬 ${p.comments}</button>
+          </div>
+        </div>
+      `).join('');
+      
+      const addCard = currentRole === 'student' ? `
+        <div class="post-card-add">
+          <div class="add-icon-wrap">+</div>
+          <span class="add-text">새 의견 추가하기</span>
+        </div>
+      ` : '';
+      
+      grid.innerHTML = postsHTML + addCard;
+    }
+    
+    // ============================================
+    // 차트 (Chart.js)
+    // ============================================
+    function initCharts() {
+      // 레이더 차트
+      const radarCanvas = document.getElementById('radarChart');
+      if (radarCanvas) {
+        if (radarChartInstance) radarChartInstance.destroy();
+        radarChartInstance = new Chart(radarCanvas, {
+          type: 'radar',
+          data: {
+            labels: ['자산관리', '자산투자', '자산설계', '위험감지', '경제시사'],
+            datasets: [{
+              label: '점수',
+              data: [85, 72, 68, 90, 75],
+              backgroundColor: 'rgba(212, 165, 116, 0.5)',
+              borderColor: '#8B6914',
+              borderWidth: 2,
+              pointBackgroundColor: '#D4A574',
+              pointRadius: 4,
+              pointHoverRadius: 6,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                min: 0,
+                max: 100,
+                ticks: {
+                  stepSize: 20,
+                  font: { size: 10 },
+                  color: '#9B8B7E',
+                  backdropColor: 'transparent'
+                },
+                grid: { color: '#E8DFD0' },
+                angleLines: { color: '#E8DFD0' },
+                pointLabels: {
+                  font: { size: 12, weight: '600' },
+                  color: '#2D3142'
+                }
+              }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+      
+      // 선 그래프
+      const lineCanvas = document.getElementById('lineChart');
+      if (lineCanvas) {
+        if (lineChartInstance) lineChartInstance.destroy();
+        lineChartInstance = new Chart(lineCanvas, {
+          type: 'line',
+          data: {
+            labels: ['3월', '5월', '7월', '9월', '11월'],
+            datasets: [{
+              label: '점수',
+              data: [52, 61, 68, 74, 78],
+              borderColor: '#8B6914',
+              backgroundColor: 'rgba(212, 165, 116, 0.1)',
+              borderWidth: 3,
+              tension: 0.4,
+              pointBackgroundColor: '#D4A574',
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              fill: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                min: 40,
+                max: 100,
+                ticks: { font: { size: 11 }, color: '#9B8B7E' },
+                grid: { color: '#E8DFD0' }
+              },
+              x: {
+                ticks: { font: { size: 11 }, color: '#9B8B7E' },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+    }
+    
+    // ============================================
+    // 초기화
+    // ============================================
+    document.addEventListener('DOMContentLoaded', () => {
+      renderStudents();
+      renderPosts();
+    });
+    
+    // 화면 회전/리사이즈 시 차트 재조정
+    window.addEventListener('resize', () => {
+      if (radarChartInstance) radarChartInstance.resize();
+      if (lineChartInstance) lineChartInstance.resize();
+    });
+  </script>
+</body>
+</html>
